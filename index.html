@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>AR Birthday Dad</title>
+
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/aframe/build/aframe-ar.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+  <style>
+    body { margin:0; overflow:hidden; font-family:"Fredoka One", sans-serif; background:#fff5f5; }
+    #ui { position:fixed; top:15px; width:100%; text-align:center; font-size:24px; text-shadow:0 0 8px gold; z-index:10; color:#b80000; }
+  </style>
+</head>
+<body>
+  <div id="ui">Point camera at the marker 🎈🎂</div>
+
+  <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: true;">
+    <a-assets>
+      <a-asset-item id="balloonAsset" src="assets/balloon.glb"></a-asset-item>
+      <a-asset-item id="cakeAsset"    src="assets/cake.glb"></a-asset-item>
+      <img id="hiro" src="assets/hiro.patt" alt="hiro" />
+    </a-assets>
+
+    <a-marker type="pattern" url="assets/hiro.patt" id="marker">
+      <a-entity id="balloonModel"
+                gltf-model="#balloonAsset"
+                position="0.5 1 -1.2"
+                scale="0.6 0.6 0.6"
+                visible="false"
+                animation__float="property: position; to: 0.5 1.2 -1.2; dir: alternate; dur: 1500; loop: true">
+      </a-entity>
+
+      <a-entity id="balloonModel2"
+                gltf-model="#balloonAsset"
+                position="0.7 0.9 -1.3"
+                scale="0.45 0.45 0.45"
+                visible="false"
+                animation__float="property: position; to: 0.7 1.1 -1.3; dir: alternate; dur: 1800; loop: true">
+      </a-entity>
+
+      <a-entity id="cakeModel"
+                gltf-model="#cakeAsset"
+                position="-0.5 0.6 -1.2"
+                scale="0.7 0.7 0.7"
+                visible="false"
+                animation__spin="property: rotation; to: 0 360 0; dur: 3000; loop: true; easing: linear">
+      </a-entity>
+
+      <a-sphere id="balloonFallback" color="red" radius="0.2" position="0.5 1 -1.2" visible="false">
+        <a-animation attribute="position" to="0.5 1.2 -1.2" direction="alternate" dur="1500" repeat="indefinite"></a-animation>
+      </a-sphere>
+
+      <a-sphere id="balloon2Fallback" color="red" radius="0.15" position="0.7 0.9 -1.3" visible="false">
+        <a-animation attribute="position" to="0.7 1.1 -1.3" direction="alternate" dur="1800" repeat="indefinite"></a-animation>
+      </a-sphere>
+
+      <a-cylinder id="cakeFallback" color="gold" radius="0.25" height="0.35" position="-0.5 0.6 -1.2" visible="false">
+        <a-animation attribute="rotation" to="0 360 0" dur="3000" repeat="indefinite" easing="linear"></a-animation>
+      </a-cylinder>
+
+      <a-entity id="goldText" text="value:HAPPY BIRTHDAY DADDY!!; color:gold; align:center; width:1.5" position="0 1.4 -1.2" visible="false">
+        <a-animation attribute="scale" to="1.1 1.1 1.1" direction="alternate" dur="1000" repeat="indefinite"></a-animation>
+      </a-entity>
+    </a-marker>
+
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <script>
+    const marker = document.querySelector('#marker');
+    const ui = document.querySelector('#ui');
+
+    const balloonModel = document.querySelector('#balloonModel');
+    const balloonModel2 = document.querySelector('#balloonModel2');
+    const cakeModel = document.querySelector('#cakeModel');
+
+    const balloonFallback = document.querySelector('#balloonFallback');
+    const balloon2Fallback = document.querySelector('#balloon2Fallback');
+    const cakeFallback = document.querySelector('#cakeFallback');
+
+    const goldText = document.querySelector('#goldText');
+
+    function showAll() {
+      [balloonModel, balloonModel2, cakeModel, balloonFallback, balloon2Fallback, cakeFallback, goldText].forEach(e => {
+        if (e) e.setAttribute('visible', 'true');
+      });
+      ui.innerText = "🎉 HAPPY BIRTHDAY DADDY!! 🎈🎂";
+    }
+    function hideAll() {
+      [balloonModel, balloonModel2, cakeModel, balloonFallback, balloon2Fallback, cakeFallback, goldText].forEach(e => {
+        if (e) e.setAttribute('visible', 'false');
+      });
+      ui.innerText = "Point camera at the marker 🎈🎂";
+    }
+
+    marker.addEventListener('markerFound', () => {
+      balloonModel.setAttribute('visible','true');
+      balloonModel2.setAttribute('visible','true');
+      cakeModel.setAttribute('visible','true');
+      goldText.setAttribute('visible','true');
+      ui.innerText = "🎉 HAPPY BIRTHDAY DADDY!! 🎈🎂";
+    });
+
+    marker.addEventListener('markerLost', () => {
+      balloonModel.setAttribute('visible','false');
+      balloonModel2.setAttribute('visible','false');
+      cakeModel.setAttribute('visible','false');
+      goldText.setAttribute('visible','false');
+      balloonFallback.setAttribute('visible','false');
+      balloon2Fallback.setAttribute('visible','false');
+      cakeFallback.setAttribute('visible','false');
+      ui.innerText = "Point camera at the marker 🎈🎂";
+    });
+
+    function attachErrorHandlers(modelEntity, fallbackEntity, name) {
+      if (!modelEntity) return;
+      modelEntity.addEventListener('model-error', (ev) => {
+        console.error(`${name} model failed to load:`, ev);
+        modelEntity.setAttribute('visible','false');
+        if (fallbackEntity) fallbackEntity.setAttribute('visible','true');
+        ui.innerText = `${name} failed to load — using fallback (see console).`;
+      });
+      modelEntity.addEventListener('model-loaded', () => {
+        console.log(`${name} model loaded successfully.`);
+        if (fallbackEntity) fallbackEntity.setAttribute('visible','false');
+      });
+    }
+
+    attachErrorHandlers(balloonModel, balloonFallback, 'Balloon 1');
+    attachErrorHandlers(balloonModel2, balloon2Fallback, 'Balloon 2');
+    attachErrorHandlers(cakeModel, cakeFallback, 'Cake');
+
+    const assets = document.querySelector('a-assets');
+    assets.addEventListener('error', (e) => {
+      console.error('a-assets error event:', e);
+    });
+
+    window.addEventListener('load', () => {
+      const missing = [];
+      if (!document.querySelector('#balloonAsset') || !document.querySelector('#balloonAsset').getAttribute('src')) missing.push('balloon.glb');
+      if (!document.querySelector('#cakeAsset')    || !document.querySelector('#cakeAsset').getAttribute('src')) missing.push('cake.glb');
+      if (!document.querySelector('#marker')) missing.push('marker (hiro.patt)');
+      if (missing.length) {
+        console.warn('Missing asset(s):', missing);
+        ui.innerText = `Missing: ${missing.join(', ')} — check assets/ folder & console.`;
+      }
+    });
+  </script>
+</body>
+</html>
